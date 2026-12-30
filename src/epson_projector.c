@@ -113,7 +113,11 @@ static void dev_set(ep_dev_t *d, const dev_cfg_t *c, int inputs) {
     dev_cfg_t old = d->c;
     d->c = *c;
     proto_set(d, c->proto);
-    if (strcmp(old.web_pass, c->web_pass) != 0) esc_drop(d);
+    if (strcmp(old.web_pass, c->web_pass) != 0) {
+        esc_drop(d);
+        d->web_off_until = 0;
+        d->web_logged = 0;
+    }
     if (!inputs) {
         memcpy(d->c.in, old.in, sizeof(old.in));
         d->c.n_in = old.n_in;
@@ -279,8 +283,9 @@ static const char *input_code(int xp, int idx) {
     return xp == XP_PJLINK ? s_inputs[idx].pj : s_inputs[idx].esc;
 }
 
+/* PJLink cannot read the colour mode: Web Control does, with the password or without one. After a failure it is left alone for a while. */
 static int web_sup(const ep_dev_t *d) {
-    return cur_xp(d) == XP_PJLINK && d->c.web_pass[0];
+    return cur_xp(d) == XP_PJLINK && plg_mono_ms() >= d->web_off_until;
 }
 
 /* The transport of the next exchange of job j: its own, or the Web Control that reads the colour mode beside PJLink */
@@ -354,11 +359,20 @@ static void pair_done(ep_dev_t *d, int err) {
     plg_status(ID, 1, "start_pair", "done", msg, cfg);
 }
 
+/* Why a job failed: for the colour mode beside PJLink, what Web Control needs */
+static const char *job_reason(const ep_dev_t *d, const job_t *j, int err) {
+    if (j->op == OP_CMODE && j->xp == XP_WEB && cur_xp(d) == XP_PJLINK) {
+        if (err == ER_AUTH) return d->c.web_pass[0] ? "password rejected" : "colour mode needs the Web Control password";
+        if (err == ER_CONNECT || err == ER_PROTO) return "Web Control does not answer on the projector";
+    }
+    return pj_reason(err, d->ex.code);
+}
+
 static void job_finish(ep_dev_t *d, int err, uint64_t now) {
     job_t *j = &d->q[0];
     int ok = err == ER_NONE;
     if (j->pair) pair_done(d, err);
-    if (err != ER_SILENT) reply(j->id, ok, ok ? NULL : pj_reason(err, d->ex.code));
+    if (err != ER_SILENT) reply(j->id, ok, ok ? NULL : job_reason(d, j, err));
     if (j->op == OP_POLL) {
         int busy = now < d->burst_until || d->power == PW_WARM || d->power == PW_COOL;
         d->next_poll = now + (busy ? BURST_POLL_MS : POLL_MS);
@@ -376,6 +390,12 @@ static void exchange_failed(ep_dev_t *d, uint64_t now) {
     }
     int err = d->ex.err;
     if (d->ex.xp != cur_xp(d)) {
+        d->web_off_until = now + WEB_BACKOFF_MS;
+        if (!d->web_logged) {
+            d->web_logged = 1;
+            printf("[-] " ID ": Web Control of %s is not available (%s), the colour mode is not read\n", d->c.id[0] ? d->c.id : "a projector",
+                   err == ER_AUTH ? "it needs a password" : "no answer");
+        }
         job_finish(d, err, now);
         return;
     }
@@ -409,7 +429,10 @@ static void exchange_done(ep_dev_t *d, uint64_t now) {
         exchange_failed(d, now);
         return;
     }
-    if (d->ex.xp == cur_xp(d)) {
+    if (d->ex.xp != cur_xp(d)) {
+        d->web_off_until = 0;
+        d->web_logged = 0;
+    } else {
         d->fails = d->tried = d->auth_seen = 0;
         d->locked = 1;
         d->reach = 1;
@@ -517,9 +540,9 @@ static int input_known(const ep_dev_t *d, const input_t *in) {
 }
 
 static void cmd_color(ep_dev_t *d, const plg_msg_t *m, const char *opt, uint64_t now) {
-    int mi = cmode_by_name(opt), xp = cur_xp(d) == XP_PJLINK ? (d->c.web_pass[0] ? XP_WEB : -1) : cur_xp(d);
+    int mi = cmode_by_name(opt), xp = cur_xp(d) == XP_PJLINK ? (web_sup(d) ? XP_WEB : -1) : cur_xp(d);
     if (mi < 0) reply(m->id, 0, "unknown colour mode");
-    else if (xp < 0) reply(m->id, 0, "colour mode needs the Web Control password");
+    else if (xp < 0) reply(m->id, 0, d->c.web_pass[0] ? "Web Control does not answer on the projector" : "colour mode needs the Web Control password");
     else if (d->model_done && !model_offers(d->model_biz, &s_cmodes[mi])) reply(m->id, 0, "mode not offered by this model");
     else if (!job_add(d, OP_CMODE, mi, NULL, m->id, now)) reply(m->id, 0, "busy");
     else d->q[d->nq - 1].xp = xp;

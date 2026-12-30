@@ -53,7 +53,7 @@ Your support helps maintain this plugin. Thank you!
 Control is **fully local** over the projector's network connection. The Hub's device list gives the plugin each projector's address, settings and input list; the plugin polls the projector (every 10 seconds, every 2 seconds for half a minute after a command) and reports its state to the Hub.
 
 - With **PJLink** every command opens its own short connection, as the specification asks; with **ESC/VP.net** one connection stays open; **Web Control** uses one HTTP request per query or command.
-- Colour mode over PJLink is read and set through Web Control, so it needs the **Web Control password** to be entered. Over ESC/VP.net and Web Control it needs nothing more.
+- Colour mode over PJLink is read and set through Web Control, which the plugin tries with the password you entered, or with none. If the projector refuses, it leaves Web Control alone for 5 minutes (or until the password changes) and the colour mode answers "colour mode needs the Web Control password". Over ESC/VP.net and Web Control it needs nothing more.
 - While the projector warms up it is reported as **on**; while it cools down it is reported as **off**. A projector that cannot be read for three polls in a row is reported as **unknown**.
 - A **PowerOn that arrives during cool-down** is acknowledged at once and sent when cooling ends (waiting at most 2 minutes). If the projector never gets there the request is dropped and the reported state shows it.
 - The input is only reported while the projector is on, and only when it matches an input of the device's input list.
@@ -82,7 +82,7 @@ Installing from a community repository (**Settings -> Plugins -> Repositories**)
 | **Port** | `0` uses the default of the protocol (PJLink 4352, ESC/VP.net 3629, Web Control 80). In auto mode the port applies to PJLink. |
 | **Protocol** | `auto` (recommended), `pjlink`, `escvpnet` or `webcontrol`. An unknown value is treated as `auto`. |
 | **PJLink password** | Only if set on the projector. |
-| **Web Control password** | Only if set on the projector (the ESC/VP.net monitor password is the same one). Needed for the colour mode on a projector controlled over PJLink. |
+| **Web Control password** | Only if set on the projector (the ESC/VP.net monitor password is the same one). Leave it empty if none is set; the colour mode on a projector controlled over PJLink then still works through Web Control. |
 | **MAC address** | Optional. Enables Wake-on-LAN. |
 
 The **Check** button next to the address asks the projector for its model and reports which protocol answered; it only reads, nothing is changed on the projector.
@@ -109,7 +109,7 @@ Wake-on-LAN only works when the projector keeps its network alive in standby. Se
 |---------|-----|
 | No state, or the state shows unknown | The projector does not answer on any protocol. Check that network control is enabled, the address is right, and that a VLAN or firewall does not block 4352, 3629 or 80. Many models close the network in standby: set Standby / Network to *Communication On*. |
 | "password rejected" | The projector has a password. Enter the PJLink password, or the Web Control / monitor password for ESC/VP.net and Web Control. |
-| Colour mode answers "colour mode needs the Web Control password" | The projector is controlled over PJLink; enter its Web Control password so the colour mode can go through Web Control. |
+| Colour mode answers "colour mode needs the Web Control password" | The projector is controlled over PJLink and its Web Control refused the empty password; enter the Web Control password. The plugin tries again after 5 minutes, or at once when the password is changed. |
 | Input is not shown in the Hub | The input must be in the device's input list, with its command (for example `InputHdmi1`). |
 | An input command answers "not possible in this state" | Most projectors only accept an input while on. |
 | Works with Home Assistant but not here | Set the protocol to `escvpnet` or leave it on `auto`, and enter the monitor / Web Control password if one is set. Projectors with no network port can only be controlled by infrared. |
