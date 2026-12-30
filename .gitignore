@@ -1,0 +1,17 @@
+build/
+out/
+*.o
+*.a
+*.elf
+*.tar.gz
+
+# Testing files (local only, never push)
+tests/
+simulator/
+
+# Local only
+.claude/
+knowledge-base/
+*.knowledge.md
+*.chat.md
+chat-history/
