@@ -77,8 +77,8 @@ Control is **fully local** over the projector's network connection. The Hub's de
 
 ## Installation
 
-1. Download the latest `epson-projector-v<version>-plugin-v4-time64.tar.gz` from the [**Releases**](https://github.com/mase1981/hng-intg-epson/releases) page, together with its `.sha256` file.
-2. In the Hub's web app go to **Settings -> Plugins**, choose **Install another way** and **Upload an archive**, and select the `.tar.gz`. Enter the SHA-256 from the `.sha256` file in the checksum field: an upload without one is treated as a development install, one with the checksum is verified.
+1. Download the latest `epson-projector-v<version>-plugin-v4-time64.tar.gz` from the [**Releases**](https://github.com/mase1981/hng-intg-epson/releases) page, (the SHA-256 is in the `epson.hash` file of the same release).
+2. In the Hub's web app go to **Settings -> Plugins**, choose **Install another way** and **Upload an archive**, and select the `.tar.gz`. Enter the SHA-256 from the `epson.hash` file in the checksum field: an upload without one is treated as a development install, one with the checksum is verified.
 3. Add a device with the plugin **Epson Projector** (device type `projector`).
 
 Installing from a community repository (**Settings -> Plugins -> Repositories**) is coming soon.
@@ -110,7 +110,7 @@ To see the projector's state in the Hub, open the device's settings and set **St
 
 ## Wake-on-LAN
 
-Wake-on-LAN only works when the projector keeps its network alive in standby. Set the projector's **Standby / Network** option to *Communication On* (the wording varies by model). A projector that closes its network in standby cannot be switched on over the network at all; it needs the MAC address here and a model that listens for the magic packet. Without a configured MAC address the plugin uses the one it learned from the Hub's ARP table while the projector was reachable.
+Wake-on-LAN only works when the projector keeps its network alive in standby. Set the projector's **Standby / Network** option to *Communication On* (the wording varies by model). A projector that closes its network in standby cannot be switched on over the network at all; it needs the MAC address here and a model that listens for the magic packet. The QB1000 does not wake from a magic packet; it is switched on by `PowerOn` over the network with *Communication On*. Without a configured MAC address the plugin uses the one it learned from the Hub's ARP table while the projector was reachable.
 
 ## Troubleshooting
 
