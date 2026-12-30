@@ -123,6 +123,10 @@ Wake-on-LAN only works when the projector keeps its network alive in standby. Se
 | An input command answers "not possible in this state" | Most projectors only accept an input while on. |
 | Works with Home Assistant but not here | Set the protocol to `escvpnet` or leave it on `auto`, and enter the monitor / Web Control password if one is set. Projectors with no network port can only be controlled by infrared. |
 
+## Disclaimer
+
+This is an independent community project. It is not affiliated with, endorsed by, sponsored by or in partnership with Seiko Epson Corporation. Epson and its product names are trademarks of their respective owners and are used only to identify compatible devices. The plugin uses only public protocols and published documentation (the PJLink specification of the JBMIA, Epson's ESC/VP21 and ESC/VP.net command documentation, and the projector's own Web Control interface) and contains no vendor code.
+
 ## Credits
 
 - **Developer**: Meir Miyara
