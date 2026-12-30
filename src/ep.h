@@ -39,6 +39,12 @@
 #define WEB_BACKOFF_MS 300000
 #endif
 #define FAIL_MAX 3
+#ifndef EP_WOL_BCAST
+#define EP_WOL_BCAST ""
+#endif
+#ifndef EP_WOL_PORT
+#define EP_WOL_PORT 0
+#endif
 
 enum { XP_PJLINK, XP_ESCVP, XP_WEB };
 enum { PW_UNKNOWN, PW_OFF, PW_ON, PW_WARM, PW_COOL };
@@ -134,7 +140,8 @@ typedef struct {
     char w_realm[64], w_nonce[96], w_opaque[64], w_qop[16], w_alg[16];
     uint64_t next_poll, burst_until, still_at, pend_until, last_cmd, web_off_until;
     int web_logged;
-    int pend_on;
+    int pend_on, pend_in, pend_in_idx;
+    uint64_t pend_in_until;
     int rep_power, rep_avail, rep_muted, rep_mode;
     char rep_in[64];
 } ep_dev_t;

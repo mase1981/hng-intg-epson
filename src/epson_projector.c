@@ -101,7 +101,7 @@ static void proto_set(ep_dev_t *d, const char *proto) {
 }
 
 static void dev_set(ep_dev_t *d, const dev_cfg_t *c, int inputs) {
-    int moved = !d->used || strcmp(d->c.host, c->host) != 0 || d->c.port != c->port;
+    int moved = !d->used;
     if (moved) {
         dev_free(d);
         d->used = 1;
@@ -463,6 +463,15 @@ static void dev_go(ep_dev_t *d, uint64_t now) {
             d->pend_on = 0;
         }
     }
+    if (d->pend_in) {
+        if (d->power == PW_ON) {
+            d->pend_in = 0;
+            job_add(d, OP_INPUT, d->pend_in_idx, NULL, NULL, now);
+        } else if (now >= d->pend_in_until || (d->power == PW_OFF && !d->pend_on && !d->nq)) {
+            d->pend_in = 0;
+            printf("[-] " ID ": the input was not set, the projector did not switch on\n");
+        }
+    }
     if (!d->nq && now >= d->next_poll && (d->reported || now < d->burst_until)) job_add(d, OP_POLL, 0, NULL, NULL, now);
     for (int guard = 0; d->nq && !d->ex.stage && guard < 8; guard++) {
         job_t *j = &d->q[0];
@@ -504,6 +513,7 @@ static uint64_t dev_due(const ep_dev_t *d) {
         w = d->next_poll;
         if (!d->reported && d->burst_until <= w) w = d->last_cmd + ADHOC_IDLE_MS;
         if (d->pend_on && d->pend_until < w) w = d->pend_until;
+        if (d->pend_in && d->pend_in_until < w) w = d->pend_in_until;
     }
     if (lookup_due(&d->lk) < w) w = lookup_due(&d->lk);
     return w;
@@ -512,7 +522,7 @@ static uint64_t dev_due(const ep_dev_t *d) {
 /* ---- Commands ---- */
 
 static void cmd_power(ep_dev_t *d, const plg_msg_t *m, int on, uint64_t now) {
-    d->pend_on = 0;
+    d->pend_on = d->pend_in = 0;
     if (!on) {
         if (!job_add(d, OP_POWER_OFF, 0, NULL, m->id, now)) reply(m->id, 0, "busy");
         return;
@@ -528,7 +538,8 @@ static void cmd_power(ep_dev_t *d, const plg_msg_t *m, int on, uint64_t now) {
     if (d->power != PW_ON && d->power != PW_WARM) {
         char ip[16] = "";
         if (d->lk.ip.s_addr) inet_ntop(AF_INET, &d->lk.ip, ip, sizeof(ip));
-        wol_wake_at(s_data, d->c.host, ip, d->c.mac);
+        if (d->c.mac[0]) wol_wake(s_data, d->c.host, d->c.mac, EP_WOL_BCAST, EP_WOL_PORT);
+        else wol_wake_at(s_data, d->c.host, ip, d->c.mac);
     }
     if (!job_add(d, OP_POWER_ON, 0, NULL, m->id, now)) reply(m->id, 0, "busy");
 }
@@ -559,8 +570,15 @@ static void command(ep_dev_t *d, const plg_msg_t *m, const char *opt) {
         int mute = plg_streq(c, "AvMuteOn") || (plg_streq(c, "AvMuteToggle") && d->muted != 1);
         if (!job_add(d, OP_MUTE, mute, NULL, m->id, now)) reply(m->id, 0, "busy");
     } else if ((in = input_by_cmd(c)) != NULL) {
-        if (!input_known(d, in)) reply(m->id, 0, "input not available on this connection");
-        else if (!job_add(d, OP_INPUT, (int)(in - s_inputs), NULL, m->id, now)) reply(m->id, 0, "busy");
+        if (!input_known(d, in)) {
+            reply(m->id, 0, "input not available on this connection");
+        } else if (d->power == PW_WARM || d->pend_on) {
+            d->pend_in = 1;
+            d->pend_in_idx = (int)(in - s_inputs);
+            d->pend_in_until = now + COOL_WAIT_MS;
+            d->burst_until = now + BURST_MS;
+            reply(m->id, 1, NULL);
+        } else if (!job_add(d, OP_INPUT, (int)(in - s_inputs), NULL, m->id, now)) reply(m->id, 0, "busy");
     } else if (plg_streq(c, "ColorMode")) {
         cmd_color(d, m, opt, now);
     } else if (plg_prefix(c, "Raw:")) {

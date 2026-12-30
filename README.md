@@ -23,6 +23,8 @@ Network-connected Epson projectors: the **Home Cinema / EH-TW** series, the **LS
 
 The projector must have **network control enabled** and be reachable from the Hub.
 
+The plugin links the Hub's BearSSL only for MD5 (PJLink authentication and Web Control Digest); it uses no TLS.
+
 ## Features
 
 - **Power** - discrete on and off, and toggle, with warm-up and cool-down handled.
@@ -35,6 +37,12 @@ The projector must have **network control enabled** and be reachable from the Hu
 - **Model aware** - the product name is read once; business models do not offer the home cinema presets.
 - **Raw commands** - `Raw:<command>` sends one PJLink (`%1POWR ?`) or ESC/VP21 (`LAMP?`) command for anything not listed here.
 - **Up to 4 projectors** per Hub.
+
+### Not supported
+
+- Lamp or light-source hours, serial number, firmware and error status (Harmony-NG has no sensor state).
+- Six of the 22 colour modes (3D Cinema, 3D Dynamic, 3D THX, x.v. Color, Adobe RGB, AutoColor): a select holds at most 16 options.
+- Projectors without a network port.
 
 ---
 ## Support Development
@@ -61,7 +69,8 @@ Control is **fully local** over the projector's network connection. The Hub's de
 
 ## Requirements
 
-- Harmony-NG 4.0.1 or later.
+- Harmony-NG 4.1.0 or later.
+- For the **Colour mode** select on the device page, a Hub release that has select controls for plugin commands. On Harmony-NG 4.1.3 and earlier `ColorMode` shows as a plain button; it still works through the API with an `option` (one of the presets).
 - An Epson projector with **network control enabled** (PJLink, or the network/ESC/VP.net setting of your model), on the same network as the Hub.
 - A **static IP** or DHCP reservation for the projector (strongly recommended).
 - Optional: the **PJLink password** and the **Web Control / monitor password**, if set on the projector.
@@ -70,15 +79,15 @@ Control is **fully local** over the projector's network connection. The Hub's de
 
 1. Download the latest `epson-projector-v<version>-plugin-v4-time64.tar.gz` from the [**Releases**](https://github.com/mase1981/hng-intg-epson/releases) page, together with its `.sha256` file.
 2. In the Hub's web app go to **Settings -> Plugins**, choose **Install another way** and **Upload an archive**, and select the `.tar.gz`. Enter the SHA-256 from the `.sha256` file in the checksum field: an upload without one is treated as a development install, one with the checksum is verified.
+3. Add a device with the plugin **Epson Projector** (device type `projector`).
 
 Installing from a community repository (**Settings -> Plugins -> Repositories**) is coming soon.
-3. Add a device with the plugin **Epson Projector** (device type `projector`).
 
 ## Configuration
 
 | Field | Meaning |
 |-------|---------|
-| **IP Address** | The projector's address. |
+| **IP Address or Host Name** | The projector's address or host name. |
 | **Port** | `0` uses the default of the protocol (PJLink 4352, ESC/VP.net 3629, Web Control 80). In auto mode the port applies to PJLink. |
 | **Protocol** | `auto` (recommended), `pjlink`, `escvpnet` or `webcontrol`. An unknown value is treated as `auto`. |
 | **PJLink password** | Only if set on the projector. |
@@ -94,9 +103,9 @@ To see the projector's state in the Hub, open the device's settings and set **St
 | Command | Notes |
 |---------|-------|
 | `PowerOn`, `PowerOff`, `PowerToggle` | Wake-on-LAN is sent first when the projector is not on and a MAC address is known. |
-| `InputHdmi1` ... `InputHdmi4`, `InputComputer1`, `InputComputer2`, `InputVideo`, `InputComponent`, `InputUsb`, `InputLan`, `InputScreenMirroring`, `InputHdbaset` | Only the inputs the projector has work; the others answer with a reason. |
+| `InputHdmi1` ... `InputHdmi4`, `InputHdmi`, `InputComputer1`, `InputComputer2`, `InputComputer`, `InputVideo`, `InputSVideo`, `InputComponent`, `InputUsb`, `InputLan`, `InputScreenMirroring`, `InputHdbaset`, `InputSdi`, `InputWirelessHd` | Only the inputs the projector has work; the others answer with a reason. `InputSdi` and `InputWirelessHd` need ESC/VP.net or Web Control. An input sent while the projector warms up, or while a `PowerOn` waits for the cool-down, is held and set once the projector is on. |
 | `AvMuteOn`, `AvMuteOff`, `AvMuteToggle` | |
-| `ColorMode` | Select; the option is one of the 16 presets above. |
+| `ColorMode` | Select; the option is one of the 16 presets above (a plain button with an `option` on Harmony-NG 4.1.3 and earlier). Business models refuse the home cinema presets. |
 | `Raw:<command>` | One PJLink command (`%1` or `%2`, four capitals, a space, a short argument) or one ESC/VP21 verb (`LAMP?`, `PWR ON`). Anything else is refused. |
 
 ## Wake-on-LAN

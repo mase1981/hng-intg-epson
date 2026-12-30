@@ -63,7 +63,11 @@ static int ex_send(ex_t *x, int after, uint64_t now) {
     return 0;
 }
 
+static void power_seen(ep_dev_t *d, int power);
+
 static void apply_set(ep_dev_t *d, const job_t *j) {
+    if (j->op == OP_POWER_ON && d->power != PW_ON) power_seen(d, PW_WARM);
+    if (j->op == OP_POWER_OFF && d->power != PW_OFF) power_seen(d, PW_COOL);
     if (j->op == OP_INPUT) d->in_idx = j->arg;
     if (j->op == OP_MUTE) d->muted = j->arg;
     if (j->op == OP_CMODE) d->mode_idx = j->arg;

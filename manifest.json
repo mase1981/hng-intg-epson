@@ -3,7 +3,7 @@
   "name": "Epson Projector",
   "version": "0.1.0",
   "platform": "v4-time64",
-  "min_harmony_version": "4.0.1",
+  "min_harmony_version": "4.1.0",
   "author": "Meir Miyara",
   "description": "Control Epson projectors over the network (PJLink, ESC/VP.net, Web Control): power, inputs, AV mute, colour mode and Wake-on-LAN, with live power, input, mute and colour-mode state.",
   "homepage": "https://github.com/mase1981/hng-intg-epson",
@@ -26,7 +26,7 @@
     "timeout_s": 6,
     "title": "Check projector",
     "button_label": "Check",
-    "host_label": "IP Address",
+    "host_label": "IP Address or Host Name",
     "instructions": "Enter the projector's address and press Check. Nothing is changed on the projector."
   },
   "device_definition": {
@@ -35,9 +35,9 @@
     "config_fields": [
       {
         "key": "host",
-        "label": "IP Address",
+        "label": "IP Address or Host Name",
         "type": "string",
-        "placeholder": "192.168.1.50"
+        "placeholder": "projector.local"
       },
       {
         "key": "port",
@@ -166,6 +166,26 @@
       {
         "name": "InputHdbaset",
         "keyCode": "PLUGIN:epson-projector:InputHdbaset"
+      },
+      {
+        "name": "InputHdmi",
+        "keyCode": "PLUGIN:epson-projector:InputHdmi"
+      },
+      {
+        "name": "InputComputer",
+        "keyCode": "PLUGIN:epson-projector:InputComputer"
+      },
+      {
+        "name": "InputSdi",
+        "keyCode": "PLUGIN:epson-projector:InputSdi"
+      },
+      {
+        "name": "InputWirelessHd",
+        "keyCode": "PLUGIN:epson-projector:InputWirelessHd"
+      },
+      {
+        "name": "InputSVideo",
+        "keyCode": "PLUGIN:epson-projector:InputSVideo"
       }
     ]
   }
