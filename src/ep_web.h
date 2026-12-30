@@ -95,7 +95,9 @@ static int web_build(ep_dev_t *d) {
     else n = snprintf(path, sizeof(path), "/cgi-bin/directsend?%s", x->cmd);
     if (n <= 0 || (size_t)n >= sizeof(path)) return 0;
     if (d->w_have && web_auth_header(d, path, head, sizeof(head))) snprintf(auth, sizeof(auth), "Authorization: %s\r\n", head);
-    n = snprintf(x->tx, sizeof(x->tx), "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n%s\r\n", path, d->c.host, auth);
+    /* the projector answers 403 to a request without the Referer of its own web page */
+    n = snprintf(x->tx, sizeof(x->tx), "GET %s HTTP/1.0\r\nHost: %s\r\nReferer: http://%s/cgi-bin/webconf\r\nConnection: close\r\n%s\r\n",
+                 path, d->c.host, d->c.host, auth);
     if (n <= 0 || (size_t)n >= sizeof(x->tx)) return 0;
     x->tx_len = (size_t)n;
     x->tx_off = 0;
