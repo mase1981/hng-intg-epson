@@ -95,7 +95,7 @@ static const cmode_t s_cmodes[] = {
 #define N_CMODES ((int)(sizeof(s_cmodes) / sizeof(s_cmodes[0])))
 
 typedef struct {
-    int op, arg, step, xp;
+    int op, arg, step, xp, pair;
     char id[32], text[48];
 } job_t;
 

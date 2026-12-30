@@ -69,7 +69,9 @@ Control is **fully local** over the projector's network connection. The Hub's de
 ## Installation
 
 1. Download the latest `epson-projector-v<version>-plugin-v4-time64.tar.gz` from the [**Releases**](https://github.com/mase1981/hng-intg-epson/releases) page, together with its `.sha256` file.
-2. In the Hub's web app go to **Settings -> Plugins** and install the archive.
+2. In the Hub's web app go to **Settings -> Plugins**, choose **Install another way** and **Upload an archive**, and select the `.tar.gz`. Enter the SHA-256 from the `.sha256` file in the checksum field: an upload without one is treated as a development install, one with the checksum is verified.
+
+Installing from a community repository (**Settings -> Plugins -> Repositories**) is coming soon.
 3. Add a device with the plugin **Epson Projector** (device type `projector`).
 
 ## Configuration
@@ -82,6 +84,8 @@ Control is **fully local** over the projector's network connection. The Hub's de
 | **PJLink password** | Only if set on the projector. |
 | **Web Control password** | Only if set on the projector (the ESC/VP.net monitor password is the same one). Needed for the colour mode on a projector controlled over PJLink. |
 | **MAC address** | Optional. Enables Wake-on-LAN. |
+
+The **Check** button next to the address asks the projector for its model and reports which protocol answered; it only reads, nothing is changed on the projector.
 
 To see the projector's state in the Hub, open the device's settings and set **State source** to **Plugin**. Add the input commands you need (HDMI 1, HDMI 2, ...) to the device's input list; the plugin matches the projector's input to those commands.
 

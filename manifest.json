@@ -5,7 +5,7 @@
   "platform": "v4-time64",
   "min_harmony_version": "4.0.1",
   "author": "Meir Miyara",
-  "description": "Control Epson projectors over the network: power, inputs and AV mute, with live power, input and mute state.",
+  "description": "Control Epson projectors over the network (PJLink, ESC/VP.net, Web Control): power, inputs, AV mute, colour mode and Wake-on-LAN, with live power, input, mute and colour-mode state.",
   "homepage": "https://github.com/mase1981/hng-intg-epson",
   "entrypoint": "bin/epson_projector",
   "requires_libs": [
@@ -19,6 +19,16 @@
     "config_changed",
     "command_sent"
   ],
+  "pairing": {
+    "supported": true,
+    "type": "listen",
+    "requires_host": true,
+    "timeout_s": 6,
+    "title": "Check projector",
+    "button_label": "Check",
+    "host_label": "IP Address",
+    "instructions": "Enter the projector's address and press Check. Nothing is changed on the projector."
+  },
   "device_definition": {
     "device_type": "projector",
     "display_name": "Epson Projector",

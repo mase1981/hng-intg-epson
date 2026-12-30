@@ -339,9 +339,25 @@ static int job_add(ep_dev_t *d, int op, int arg, const char *text, const char *i
     return 1;
 }
 
+/* The answer to the pairing button: what was found, read only */
+static void pair_done(ep_dev_t *d, int err) {
+    static const char *const names[] = {"PJLink", "ESC/VP.net", "Web Control"};
+    char msg[160], ip[16] = "", mac[18] = "", cfg[48] = "";
+    if (err != ER_NONE) {
+        plg_status(ID, 0, "start_pair", "error", err == ER_AUTH ? "The projector refused the password" : "No answer from the projector", "");
+        return;
+    }
+    if (d->lk.ip.s_addr && inet_ntop(AF_INET, &d->lk.ip, ip, sizeof(ip)) && wol_arp_lookup(ip, mac) == 0)
+        snprintf(cfg, sizeof(cfg), "\"mac\": \"%s\"", mac);
+    if (d->model[0]) snprintf(msg, sizeof(msg), "Found %.60s over %s", d->model, names[cur_xp(d)]);
+    else snprintf(msg, sizeof(msg), "Found a projector over %s", names[cur_xp(d)]);
+    plg_status(ID, 1, "start_pair", "done", msg, cfg);
+}
+
 static void job_finish(ep_dev_t *d, int err, uint64_t now) {
     job_t *j = &d->q[0];
     int ok = err == ER_NONE;
+    if (j->pair) pair_done(d, err);
     if (err != ER_SILENT) reply(j->id, ok, ok ? NULL : pj_reason(err, d->ex.code));
     if (j->op == OP_POLL) {
         int busy = now < d->burst_until || d->power == PW_WARM || d->power == PW_COOL;
@@ -532,6 +548,21 @@ static void command(ep_dev_t *d, const plg_msg_t *m, const char *opt) {
     }
 }
 
+static void pair(const char *buf, const plg_msg_t *m) {
+    uint64_t now = plg_mono_ms();
+    ep_dev_t *d;
+    if (!m->host[0]) {
+        plg_status(ID, 0, "start_pair", "error", "Enter the projector's address first", "");
+        return;
+    }
+    if (!(d = dev_for_cmd(buf, m)) || !job_add(d, OP_POLL, 0, NULL, NULL, now)) {
+        plg_status(ID, 0, "start_pair", "error", "The plugin is busy, try again", "");
+        return;
+    }
+    d->model_done = d->locked = d->cand = d->tried = 0;
+    d->q[d->nq - 1].pair = 1;
+}
+
 static void on_event(const char *name, const char *buf) {
     char id[64];
     uint64_t now = plg_mono_ms();
@@ -555,7 +586,11 @@ static void handle(const char *buf) {
     }
     plg_msg_t m;
     plg_parse(buf, &m);
-    if (plg_streq(m.action, "start_pair") || m.stale || !m.command[0] || !plg_once(&m)) return;
+    if (plg_streq(m.action, "start_pair")) {
+        pair(buf, &m);
+        return;
+    }
+    if (m.stale || !m.command[0] || !plg_once(&m)) return;
     if (!m.host[0]) {
         reply(m.id, 0, "Enter the projector's address in the device settings");
         return;
