@@ -176,7 +176,6 @@ static int pj_apply(ep_dev_t *d, const job_t *j, const char *reply) {
         d->model_done = 1;
         if (strncmp(v, "ERR", 3) != 0) {
             snprintf(d->model, sizeof(d->model), "%s", v);
-            d->model_biz = model_is_business(d->model);
         }
         return ER_NONE;
     }

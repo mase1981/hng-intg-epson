@@ -35,9 +35,6 @@
 #ifndef ADHOC_IDLE_MS
 #define ADHOC_IDLE_MS 600000
 #endif
-#ifndef WEB_BACKOFF_MS
-#define WEB_BACKOFF_MS 300000
-#endif
 #define FAIL_MAX 3
 /* How long an ESC/VP21 command may take before its ":" (ESC/VP21 Command User's Guide, section 4.2:
  * https://www.epson.co.nz/d/pub/epson/techtips/escvp21%20command%20guide.pdf) */
@@ -73,7 +70,7 @@
 
 enum { XP_PJLINK, XP_ESCVP, XP_WEB };
 enum { PW_UNKNOWN, PW_OFF, PW_ON, PW_WARM, PW_COOL };
-enum { OP_POLL, OP_POWER_ON, OP_POWER_OFF, OP_INPUT, OP_MUTE, OP_CMODE, OP_RAW, OP_TOGGLE };
+enum { OP_POLL, OP_POWER_ON, OP_POWER_OFF, OP_INPUT, OP_MUTE, OP_RAW, OP_TOGGLE };
 enum { ER_NONE, ER_CONNECT, ER_SILENT, ER_AUTH, ER_PROTO, ER_REFUSED, ER_BUSY };
 enum { XS_IDLE, XS_CONNECT, XS_GREET, XS_SEND, XS_REPLY };
 
@@ -107,33 +104,7 @@ static const input_t s_inputs[] = {
 #define N_INPUTS ((int)(sizeof(s_inputs) / sizeof(s_inputs[0])))
 
 typedef struct {
-    const char *name, *code;
-    int home_only;
-} cmode_t;
-
-/* The modes of the select command in the manifest (a select holds at most 16). Epson's public guides give no CMODE table: these
- * codes are those of CMODE_LIST in the epson-projector library of Home Assistant (MIT licence),
- *   https://github.com/pszafer/epson_projector/blob/master/epson_projector/const.py
- * Dynamic 06 and Theatre 05 are also in Epson's guide for business projectors (ESC/VP21 command guide, CMODE). */
-static const cmode_t s_cmodes[] = {
-    {"Auto", "00", 0},
-    {"Natural", "07", 0},
-    {"Cinema", "15", 0},
-    {"Theatre", "05", 1},
-    {"Theatre Black 1", "09", 1},
-    {"Theatre Black 2", "0A", 1},
-    {"Bright Cinema", "0C", 0},
-    {"Dynamic", "06", 0},
-    {"Game", "0D", 0},
-    {"THX", "13", 1},
-    {"Digital Cinema", "22", 1},
-    {"Stage", "16", 0},
-    {"B&W Cinema", "20", 1},
-};
-#define N_CMODES ((int)(sizeof(s_cmodes) / sizeof(s_cmodes[0])))
-
-typedef struct {
-    int op, arg, step, xp, pair;
+    int op, arg, step, pair;
     int detect, detected;       /* a poll that finds the protocol before a command; a command that had one */
     int wake, prev_power;       /* a PowerOn after a magic packet; the power state before an open power command, plus 1 */
     uint64_t since, retry_at, wake_until;
@@ -165,16 +136,15 @@ typedef struct {
     job_t q[MAX_Q];
     int nq, waiting, cfd;
     int cands[3], ncand, cand, locked, tried;
-    int power, reach, fails, muted, mac_learned, auth_logged, in_idx, warned_idx, bad_proto, auth_seen, mode_idx, model_done, model_biz;
+    int power, reach, fails, muted, mac_learned, auth_logged, in_idx, warned_idx, bad_proto, auth_seen, model_done;
     char model[40];
     unsigned w_nc;
     int w_have;
     char w_realm[64], w_nonce[96], w_opaque[64], w_qop[16], w_alg[16];
-    uint64_t next_poll, burst_until, still_at, pend_until, last_cmd, web_off_until;
-    int web_logged;
-    int pend_on, pend_in, pend_in_idx, pend_cm, pend_cm_idx;
+    uint64_t next_poll, burst_until, still_at, pend_until, last_cmd;
+    int pend_on, pend_in, pend_in_idx;
     uint64_t pend_in_until;
-    int rep_power, rep_avail, rep_muted, rep_mode;
+    int rep_power, rep_avail, rep_muted;
     char rep_in[64];
 } ep_dev_t;
 
@@ -187,18 +157,6 @@ static const input_t *input_by_cmd(const char *cmd) {
 static int input_by_pj(const char *code) {
     for (int i = 0; i < N_INPUTS; i++)
         if (s_inputs[i].pj && plg_streq(s_inputs[i].pj, code)) return i;
-    return -1;
-}
-
-static int cmode_by_name(const char *name) {
-    for (int i = 0; i < N_CMODES; i++)
-        if (plg_streq(s_cmodes[i].name, name)) return i;
-    return -1;
-}
-
-static int cmode_by_code(const char *code) {
-    for (int i = 0; i < N_CMODES; i++)
-        if (plg_streq(s_cmodes[i].code, code)) return i;
     return -1;
 }
 

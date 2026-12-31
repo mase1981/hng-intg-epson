@@ -1,0 +1,6 @@
+#!/bin/bash
+# Policy and security checks before every commit (forbidden files, secrets, unsafe calls, disclaimer).
+ROOT=$(git rev-parse --show-toplevel)
+[ -f "$ROOT/scripts/check_repo.py" ] || exit 0
+python3 "$ROOT/scripts/check_repo.py" "$ROOT" --quiet | tail -15
+exit "${PIPESTATUS[0]}"

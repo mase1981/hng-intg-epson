@@ -1,0 +1,6 @@
+#!/bin/bash
+# Rejects a commit message with attribution wording (project rule: the author of everything is the owner).
+if grep -qiE 'claude|anthropic|co-authored|generated (with|by)|\bAI\b|\bLLM\b|chatgpt|copilot' "$1"; then
+    echo "commit-msg: attribution wording found; remove it (no trailers, no tool names)"
+    exit 1
+fi

@@ -1,0 +1,14 @@
+#!/bin/bash
+# A pushed tag must match the version in manifest.json.
+while read local_ref local_sha remote_ref remote_sha; do
+    case "$local_ref" in
+        refs/tags/*)
+            tag="${local_ref#refs/tags/}"
+            version=$(python3 -c 'import json; print(json.load(open("manifest.json", encoding="utf-8-sig"))["version"])')
+            if [ "${tag#v}" != "$version" ]; then
+                echo "pre-push: tag $tag does not match manifest.json version $version"
+                exit 1
+            fi
+            ;;
+    esac
+done

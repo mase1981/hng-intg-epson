@@ -1,6 +1,6 @@
 # Epson Projector Plugin for Harmony-NG
 
-Control your **network-connected Epson projectors** from a Harmony-NG Hub. Power, input switching, AV mute, colour mode and Wake-on-LAN, with live power, input, mute and colour-mode state reported back to the Hub - all over the local network. Supports **PJLink** (TCP 4352), Epson's native **ESC/VP.net** (TCP 3629) and **Epson Web Control** (HTTP), chosen automatically or by setting. No IR emitter required.
+Control your **network-connected Epson projectors** from a Harmony-NG Hub. Power, input switching, AV mute and Wake-on-LAN, with live power, input and mute state reported back to the Hub - all over the local network. Supports **PJLink** (TCP 4352), Epson's native **ESC/VP.net** (TCP 3629) and **Epson Web Control** (HTTP), chosen automatically or by setting. No IR emitter required.
 
 ![Epson](https://img.shields.io/badge/Epson-Projector-blue)
 [![GitHub Release](https://img.shields.io/github/v/release/mase1981/hng-intg-epson?style=flat-square)](https://github.com/mase1981/hng-intg-epson/releases)
@@ -19,7 +19,7 @@ Network-connected Epson projectors: the **Home Cinema / EH-TW** series, the **LS
 
 - **PJLink** (TCP 4352) - common on business and large-venue models and many home models.
 - **ESC/VP.net** (TCP 3629) - Epson's native protocol, used by home cinema models that do not offer PJLink.
-- **Web Control** (HTTP) - the projector's web interface; also usable for control, and the way to change the colour mode on a projector that is controlled over PJLink.
+- **Web Control** (HTTP) - the projector's web interface, usable for control when the projector has neither of the others.
 
 The projector must have **network control enabled** and be reachable from the Hub.
 
@@ -28,20 +28,19 @@ The plugin links the Hub's BearSSL only for MD5 (PJLink authentication and Web C
 ## Features
 
 - **Power** - discrete on and off, and toggle, with warm-up and cool-down handled.
-- **Inputs** - HDMI 1 to 4, Computer 1 and 2, Video, S-Video, Component, USB, LAN, Screen Mirroring and HDBaseT, as the projector offers them.
+- **Inputs** - HDMI 1 and 2, Computer 1 and 2, Video, S-Video, USB, LAN, Screen Mirroring and HDBaseT, as the projector offers them. Each code is one that Epson publishes (see Sources).
 - **AV mute** - mute, unmute and toggle (blanks picture and sound).
-- **Colour mode** - a select with 16 picture presets (Auto, Natural, Cinema, Theatre, Theatre Black 1 and 2, Bright Cinema, Dynamic, Vivid, Game, Photo, Presentation, THX, Digital Cinema, Stage, B&W Cinema). Models without a preset refuse it with a short reason.
-- **Live state** - power, input, mute and colour mode are read from the projector and reported to the Hub, also when changed with the projector's own remote.
+- **Live state** - power, input and mute are read from the projector and reported to the Hub, also when changed with the projector's own remote.
 - **Wake-on-LAN** - optional magic packet so a projector in deep standby can be switched on.
 - **Auto-detect** - tries PJLink, then ESC/VP.net, then Web Control, and keeps the one that answers.
-- **Model aware** - the product name is read once; business models do not offer the home cinema presets.
 - **Raw commands** - `Raw:<command>` sends one PJLink (`%1POWR ?`) or ESC/VP21 (`LAMP?`) command for anything not listed here.
 - **Up to 4 projectors** per Hub.
 
 ### Not supported
 
 - Lamp or light-source hours, serial number, firmware and error status (Harmony-NG has no sensor state).
-- Six of the 22 colour modes (3D Cinema, 3D Dynamic, 3D THX, x.v. Color, Adobe RGB, AutoColor): a select holds at most 16 options.
+- **Colour mode.** It is planned for a later version. It needs a Hub release that has controls for plugin devices (a select), which no release has yet (4.1.3 is the latest).
+- Inputs that Epson publishes no single code for: HDMI 3 and 4, Component (the code depends on the model), SDI and WirelessHD. `Raw:` can still send one.
 - Projectors without a network port.
 
 ---
@@ -61,16 +60,18 @@ Your support helps maintain this plugin. Thank you!
 Control is **fully local** over the projector's network connection. The Hub's device list gives the plugin each projector's address, settings and input list; the plugin polls the projector (every 10 seconds, every 2 seconds for half a minute after a command) and reports its state to the Hub.
 
 - With **PJLink** every command opens its own short connection, as the specification asks; with **ESC/VP.net** one connection stays open; **Web Control** uses one HTTP request per query or command.
-- Colour mode over PJLink is read and set through Web Control, which the plugin tries with the password you entered, or with none. If the projector refuses, it leaves Web Control alone for 5 minutes (or until the password changes) and the colour mode answers "colour mode needs the Web Control password". Over ESC/VP.net and Web Control it needs nothing more.
+- With **ESC/VP.net** every command waits for the `:` of the projector before the next one goes out, for as long as Epson allows: 40 seconds for a power on, 10 for a power off, 5 for an input and 3 for the rest. While a power on is open, the projector is reported as on.
+- **Check** only reads. A device the plugin already knows keeps its settings; a new projector that asks for a password is told to save the device with it and press Check again.
 - While the projector warms up it is reported as **on**; while it cools down it is reported as **off**. A projector that cannot be read for three polls in a row is reported as **unknown**.
-- A **PowerOn that arrives during cool-down** is acknowledged at once and sent when cooling ends (waiting at most 2 minutes). If the projector never gets there the request is dropped and the reported state shows it.
+- A **PowerOn that arrives during cool-down** is acknowledged at once and sent when cooling ends (waiting at most 2 minutes). If the projector never gets there the request is dropped and the reported state shows it. An **input** that arrives while the projector warms up, or right after a `PowerOn`, is held the same way and set when the projector is on. The plugin polls the projector while a command is held, also when the device's **State source** is not **Plugin**.
+- After a **magic packet** the `PowerOn` is tried again for up to 30 seconds while the projector's network starts, and gets no answer when the projector still does not respond.
+- `PowerToggle` on a device whose **State source** is not **Plugin** asks the projector first, since the last state known may be old.
 - The input is only reported while the projector is on, and only when it matches an input of the device's input list.
 - A command the projector refuses is answered with a short reason (for example "not possible in this state"). A command that was sent but not answered gets no answer, since it may have worked; the next state report shows what happened.
 
 ## Requirements
 
-- Harmony-NG 4.1.0 or later.
-- For the **Colour mode** select on the device page, a Hub release that has select controls for plugin commands. On Harmony-NG 4.1.3 and earlier `ColorMode` shows as a plain button; it still works through the API with an `option` (one of the presets).
+- Harmony-NG 4.1.0 or later. A Hub older than 4.1.3 does not send the `command_sent` event: the plugin then notices a change made by another remote at its next poll, up to 10 seconds later.
 - An Epson projector with **network control enabled** (PJLink, or the network/ESC/VP.net setting of your model), on the same network as the Hub.
 - A **static IP** or DHCP reservation for the projector (strongly recommended).
 - Optional: the **PJLink password** and the **Web Control / monitor password**, if set on the projector.
@@ -91,7 +92,7 @@ Installing from a community repository (**Settings -> Plugins -> Repositories**)
 | **Port** | `0` uses the default of the protocol (PJLink 4352, ESC/VP.net 3629, Web Control 80). In auto mode the port applies to PJLink. |
 | **Protocol** | `auto` (recommended), `pjlink`, `escvpnet` or `webcontrol`. An unknown value is treated as `auto`. |
 | **PJLink password** | Only if set on the projector. |
-| **Web Control password** | Only if set on the projector (the ESC/VP.net monitor password is the same one). Leave it empty if none is set; the colour mode on a projector controlled over PJLink then still works through Web Control. |
+| **Web Control password** | Only if set on the projector (the ESC/VP.net monitor password is the same one). Leave it empty if none is set. It is a password of at most 16 characters for ESC/VP.net. |
 | **MAC address** | Optional. Enables Wake-on-LAN. |
 
 The **Check** button next to the address asks the projector for its model and reports which protocol answered; it only reads, nothing is changed on the projector.
@@ -103,9 +104,8 @@ To see the projector's state in the Hub, open the device's settings and set **St
 | Command | Notes |
 |---------|-------|
 | `PowerOn`, `PowerOff`, `PowerToggle` | Wake-on-LAN is sent first when the projector is not on and a MAC address is known. |
-| `InputHdmi1` ... `InputHdmi4`, `InputHdmi`, `InputComputer1`, `InputComputer2`, `InputComputer`, `InputVideo`, `InputSVideo`, `InputComponent`, `InputUsb`, `InputLan`, `InputScreenMirroring`, `InputHdbaset`, `InputSdi`, `InputWirelessHd` | Only the inputs the projector has work; the others answer with a reason. `InputSdi` and `InputWirelessHd` need ESC/VP.net or Web Control. An input sent while the projector warms up, or while a `PowerOn` waits for the cool-down, is held and set once the projector is on. |
+| `InputHdmi1`, `InputHdmi2`, `InputComputer1`, `InputComputer2`, `InputVideo`, `InputSVideo`, `InputUsb`, `InputLan`, `InputScreenMirroring`, `InputHdbaset` | Only the inputs the projector has work; the others answer with a reason. `InputSVideo` needs ESC/VP.net or Web Control, `InputHdbaset` needs PJLink. An input sent while the projector warms up, or while a `PowerOn` waits for the cool-down, is held and set once the projector is on. |
 | `AvMuteOn`, `AvMuteOff`, `AvMuteToggle` | |
-| `ColorMode` | Select; the option is one of the 16 presets above (a plain button with an `option` on Harmony-NG 4.1.3 and earlier). Business models refuse the home cinema presets. |
 | `Raw:<command>` | One PJLink command (`%1` or `%2`, four capitals, a space, a short argument) or one ESC/VP21 verb (`LAMP?`, `PWR ON`). Anything else is refused. |
 
 ## Wake-on-LAN
@@ -118,10 +118,19 @@ Wake-on-LAN only works when the projector keeps its network alive in standby. Se
 |---------|-----|
 | No state, or the state shows unknown | The projector does not answer on any protocol. Check that network control is enabled, the address is right, and that a VLAN or firewall does not block 4352, 3629 or 80. Many models close the network in standby: set Standby / Network to *Communication On*. |
 | "password rejected" | The projector has a password. Enter the PJLink password, or the Web Control / monitor password for ESC/VP.net and Web Control. |
-| Colour mode answers "colour mode needs the Web Control password" | The projector is controlled over PJLink and its Web Control refused the empty password; enter the Web Control password. The plugin tries again after 5 minutes, or at once when the password is changed. |
 | Input is not shown in the Hub | The input must be in the device's input list, with its command (for example `InputHdmi1`). |
 | An input command answers "not possible in this state" | Most projectors only accept an input while on. |
 | Works with Home Assistant but not here | Set the protocol to `escvpnet` or leave it on `auto`, and enter the monitor / Web Control password if one is set. Projectors with no network port can only be controlled by infrared. |
+
+## Sources
+
+The codes in the plugin come from Epson's own documents:
+
+- PJLink input numbers: the PJLink pages of the [L895E](https://files.support.epson.com/docid/cpd6/cpd65465/EN/Monitoring/Concepts/pjlink.html), the [994F](https://files.support.epson.com/docid/cpd6/cpd65864/EN/Monitoring/Concepts/pjlink.html) and the [W56S+](https://files.support.epson.com/docid/cpd6/cpd65395/EN/Monitoring/Concepts/pjlink.html).
+- ESC/VP21 source codes: the [command list of the 994F](https://files.support.epson.com/docid/cpd6/cpd65864/EN/Monitoring/Reference/esc_vp21_command_list.html) and the [guide for home projectors](https://www.epson.com.au/d/pub/epson/drivers/h_escvp21_e_h.pdf).
+- ESC/VP21 times of the commands: the [command guide](https://www.epson.co.nz/d/pub/epson/techtips/escvp21%20command%20guide.pdf), section 4.2.
+- ESC/VP.net header and status codes: the [ESC/VP.net specification](https://support.atlona.com/hc/en-us/article_attachments/360074216753), section 5.
+- PJLink: the class 1 and 2 specification of the JBMIA.
 
 ## Disclaimer
 

@@ -7,6 +7,9 @@ name: "Build & Draft Release"
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   INTG_NAME: epson
   TOOLCHAIN_URL: https://toolchains.bootlin.com/downloads/releases/toolchains/mips32/tarballs/mips32--uclibc--stable-2026.08-1.tar.xz
@@ -15,6 +18,16 @@ env:
   BEARSSL_COMMIT: 7bea48e5e850ab4cafbe68d3765cdaba13a86d6f
 
 jobs:
+  policy:
+    name: Policy and hygiene
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Checks
+        run: python3 scripts/check_repo.py .
+
   check:
     name: Check for new version
     runs-on: ubuntu-24.04
@@ -25,7 +38,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Check whether version needs a release
         id: check
@@ -44,7 +57,7 @@ jobs:
           fi
 
   build:
-    needs: [check]
+    needs: [check, policy]
     if: needs.check.outputs.release == 'true'
     name: Build Release
     runs-on: ubuntu-24.04
@@ -52,12 +65,12 @@ jobs:
       version: ${{ steps.get-version.outputs.VERSION }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: hng-intg-epson
 
       - name: Checkout the shared plugin headers
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: Harmony-NG/harmony-ng-plugins
           path: harmony-ng-plugins
@@ -95,7 +108,7 @@ jobs:
           cp out/epson-projector-v${VERSION}-plugin-v4-time64.tar.gz artifacts/
           echo "ARTIFACT_NAME=hng-intg-${INTG_NAME}-${VERSION}-v4-time64" >> $GITHUB_ENV
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: artifacts/*.tar.gz
@@ -113,7 +126,7 @@ jobs:
 
     steps:
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: hng-intg-*
 
@@ -131,7 +144,7 @@ jobs:
           for filename in *.tar.gz; do echo "sha256  `sha256sum $filename`" >> ${INTG_NAME}.hash; done;
 
       - name: Create release draft
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
         with:
           artifacts: "*.tar.gz,${{ env.INTG_NAME }}.hash"
           draft: true

@@ -135,9 +135,9 @@ static int esc_plan(ep_dev_t *d, const job_t *j) {
         return 1;
     case OP_POLL:
         if (j->step == 0) snprintf(c, n, "PWR?");
-        else if (j->step > 3) return 0;
+        else if (j->step > 2) return 0;
         else if (!on) return -1;
-        else snprintf(c, n, j->step == 1 ? "SOURCE?" : j->step == 2 ? "MUTE?" : "CMODE?");
+        else snprintf(c, n, j->step == 1 ? "SOURCE?" : "MUTE?");
         return 1;
     case OP_POWER_ON:
     case OP_POWER_OFF:
@@ -157,10 +157,6 @@ static int esc_plan(ep_dev_t *d, const job_t *j) {
     case OP_MUTE:
         if (j->step) return 0;
         snprintf(c, n, "MUTE %s", j->arg ? "ON" : "OFF");
-        return 1;
-    case OP_CMODE:
-        if (j->step) return 0;
-        snprintf(c, n, "CMODE %s", s_cmodes[j->arg].code);
         return 1;
     case OP_RAW:
         if (j->step) return 0;
