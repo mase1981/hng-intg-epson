@@ -2,7 +2,7 @@
 #define EP_H
 
 #define MAX_DEVS 4
-#define MAX_ADHOC 2
+#define MAX_ADHOC 5
 #define MAX_SLOTS (MAX_DEVS + MAX_ADHOC)
 #define MAX_IN 16
 #define MAX_Q 4

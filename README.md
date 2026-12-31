@@ -34,7 +34,7 @@ The plugin links the Hub's BearSSL only for MD5 (PJLink authentication and Web C
 - **Wake-on-LAN** - optional magic packet so a projector in deep standby can be switched on.
 - **Auto-detect** - tries PJLink, then ESC/VP.net, then Web Control, and keeps the one that answers.
 - **Raw commands** - `Raw:<command>` sends one PJLink (`%1POWR ?`) or ESC/VP21 (`LAMP?`) command for anything not listed here.
-- **Up to 4 projectors** per Hub whose State source is Plugin. A fifth one in the Hub's list is not served, and the log says so. Projectors that are not in the list (a saved device without State source Plugin, or a Check of a new address) share two more places. When both are taken, the one that was used longest ago and has nothing to do gives its place up, so four such projectors work one after the other. Only when both places hold a command that waits is a new projector refused.
+- **Up to 4 projectors** per Hub whose State source is Plugin. A fifth one in the Hub's list is not served, and the log says so. Projectors that are not in the list (a saved device without State source Plugin, or a Check of a new address) share five more places, four projectors and a Check. When all five are taken, the one that was used longest ago and has nothing to do gives its place up, so four such projectors work one after the other. Only when all five hold a command that waits is a new projector refused.
 
 ### Not supported
 
