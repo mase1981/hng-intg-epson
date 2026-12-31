@@ -14,6 +14,7 @@ AR="${AR:-${CC%gcc}ar}"
 STRIP="${STRIP:-${CC%gcc}strip}"
 OUT="${OUT:-$ROOT/build}"
 ID=epson-projector
+BIN=epson_projector
 
 VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8-sig"))["version"])' "$ROOT/manifest.json")
 rm -rf "$OUT"
@@ -21,22 +22,22 @@ mkdir -p "$OUT/obj" "$OUT/so" "$OUT/pkg/bin"
 
 (
     cd "$OUT/obj"
-    $CC -Os -fPIC -ffunction-sections -fdata-sections -I"$BEARSSL_DIR/inc" -I"$BEARSSL_DIR/src" -c \
-        $(find "$BEARSSL_DIR/src" -name '*.c' ! -name 'brssl.c' ! -name 'test_*.c')
+    find "$BEARSSL_DIR/src" -name '*.c' ! -name 'brssl.c' ! -name 'test_*.c' -print0 | xargs -0 -n 24 -P "$(nproc)" \
+        $CC -Os -fPIC -ffunction-sections -fdata-sections -I"$BEARSSL_DIR/inc" -I"$BEARSSL_DIR/src" -c
     $AR rcs "$OUT/libbearssl.a" ./*.o
 )
 { echo "{ global:"; grep -v '^#' "$PLUGINS_ROOT/scripts/bearssl_exports.txt" | sed '/^$/d; s/$/;/'; echo "local: *; };"; } > "$OUT/so/exports.map"
 $CC -shared -s -Wl,--gc-sections -Wl,--version-script="$OUT/so/exports.map" -Wl,-soname,libbearssl.so.0 \
     -o "$OUT/so/libbearssl.so.0" -Wl,--whole-archive "$OUT/libbearssl.a" -Wl,--no-whole-archive
 
-$CC -Wall -Os -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
+$CC -Wall -Wextra -Wformat=2 -Os -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
     -I"$PLUGINS_ROOT/common" -I"$ROOT/src" -I"$BEARSSL_DIR/inc" \
-    "$ROOT/src/epson_projector.c" -o "$OUT/pkg/bin/epson_projector" -L"$OUT/so" -l:libbearssl.so.0
-$STRIP "$OUT/pkg/bin/epson_projector"
+    "$ROOT/src/$BIN.c" -o "$OUT/pkg/bin/$BIN" -L"$OUT/so" -l:libbearssl.so.0
+$STRIP "$OUT/pkg/bin/$BIN"
 cp "$ROOT/manifest.json" "$OUT/pkg/manifest.json"
 
 ARCHIVE="$OUT/$ID-v$VERSION-plugin-v4-time64.tar.gz"
 tar -czf "$ARCHIVE" -C "$OUT/pkg" manifest.json bin
 (cd "$OUT" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256")
-ls -l "$OUT/pkg/bin/epson_projector" "$ARCHIVE"
+ls -l "$OUT/pkg/bin/$BIN" "$ARCHIVE"
 cat "$ARCHIVE.sha256"
