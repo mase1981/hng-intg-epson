@@ -59,11 +59,12 @@ static int ex_send(ex_t *x, int after, uint64_t now) {
     x->stage = after;
     x->events = POLLIN;
     x->rx_len = 0;
-    x->deadline = now + EXCHANGE_MS;
+    x->deadline = now + (after == XS_REPLY && x->exch_ms ? (uint64_t)x->exch_ms : (uint64_t)EXCHANGE_MS);
     return 0;
 }
 
 static void power_seen(ep_dev_t *d, int power);
+static void note_state(ep_dev_t *d);
 
 static void apply_set(ep_dev_t *d, const job_t *j) {
     if (j->op == OP_POWER_ON && d->power != PW_ON) power_seen(d, PW_WARM);

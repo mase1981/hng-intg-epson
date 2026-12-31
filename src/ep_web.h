@@ -164,20 +164,27 @@ static int web_step(ep_dev_t *d, short rev, uint64_t now) {
     return 1;
 }
 
-/* "VERB arg" of a raw command as the query string "VERB=arg", the argument percent-encoded */
-static void web_raw(const char *raw, char *out, size_t sz) {
+/* "VERB arg" of a raw command as the query string "VERB=arg", the argument percent-encoded. 0 when it does not fit in sz. */
+static int web_raw(const char *raw, char *out, size_t sz) {
     size_t o = 0, v = strcspn(raw, " ");
-    if (v >= sz) v = sz - 1;
+    if (v >= sz) return 0;
     memcpy(out, raw, v);
     o = v;
-    if (raw[v] == ' ' && o + 1 < sz) {
+    if (raw[v] == ' ') {
+        if (o + 1 >= sz) return 0;
         out[o++] = '=';
-        for (const char *p = raw + v + 1; *p && o + 4 < sz; p++) {
-            if (isalnum((unsigned char)*p) || *p == '_' || *p == '-' || *p == '.') out[o++] = *p;
-            else o += (size_t)snprintf(out + o, 4, "%%%02X", (unsigned char)*p);
+        for (const char *p = raw + v + 1; *p; p++) {
+            if (isalnum((unsigned char)*p) || *p == '_' || *p == '-' || *p == '.') {
+                if (o + 1 >= sz) return 0;
+                out[o++] = *p;
+            } else {
+                if (o + 3 >= sz) return 0;
+                o += (size_t)snprintf(out + o, 4, "%%%02X", (unsigned char)*p);
+            }
         }
     }
     out[o] = '\0';
+    return 1;
 }
 
 static int web_plan(ep_dev_t *d, const job_t *j) {
@@ -185,6 +192,10 @@ static int web_plan(ep_dev_t *d, const job_t *j) {
     size_t n = sizeof(d->ex.cmd);
     int on = d->power == PW_ON || d->power == PW_WARM, primary = cur_xp(d) == XP_WEB;
     switch (j->op) {
+    case OP_TOGGLE:
+        if (j->step) return 0;
+        snprintf(c, n, "PWR?");
+        return 1;
     case OP_POLL:
         if (j->step == 0) snprintf(c, n, "PWR?");
         else if (j->step > 4 || (j->step == 4 && primary)) return 0;
@@ -211,8 +222,7 @@ static int web_plan(ep_dev_t *d, const job_t *j) {
         snprintf(c, n, "CMODE=%s", s_cmodes[j->arg].code);
         return 1;
     case OP_RAW:
-        if (j->step) return 0;
-        web_raw(j->text, c, n);
+        if (j->step || !web_raw(j->text, c, n)) return 0;
         return 1;
     }
     return 0;
@@ -223,6 +233,11 @@ static int web_apply(ep_dev_t *d, const job_t *j) {
     char key[24], val[16] = "";
     size_t n = strcspn(cmd, "?=");
     if (cmd[n] != '?') {
+        /* The projector refuses with status 200 and a page "403 Forbidden" */
+        if (body && strstr(body, "403 Forbidden")) {
+            d->ex.code = 5;
+            return ER_REFUSED;
+        }
         apply_set(d, j);
         return ER_NONE;
     }
