@@ -34,7 +34,7 @@ The plugin links the Hub's BearSSL only for MD5 (PJLink authentication and Web C
 - **Wake-on-LAN** - optional magic packet so a projector in deep standby can be switched on.
 - **Auto-detect** - tries PJLink, then ESC/VP.net, then Web Control, and keeps the one that answers.
 - **Raw commands** - `Raw:<command>` sends one PJLink (`%1POWR ?`) or ESC/VP21 (`LAMP?`) command for anything not listed here.
-- **Up to 4 projectors** per Hub whose State source is Plugin. A fifth one in the Hub's list is not served, and the log says so. Check and commands for a projector that is not in the list still work, two at a time.
+- **Up to 4 projectors** per Hub whose State source is Plugin. A fifth one in the Hub's list is not served, and the log says so. Projectors that are not in the list (a saved device without State source Plugin, or a Check of a new address) share two more places. When both are taken, the one that was used longest ago and has nothing to do gives its place up, so four such projectors work one after the other. Only when both places hold a command that waits is a new projector refused.
 
 ### Not supported
 
@@ -60,10 +60,10 @@ Your support helps maintain this plugin. Thank you!
 Control is **fully local** over the projector's network connection. The Hub's device list gives the plugin each projector's address, settings and input list; the plugin polls the projector (every 10 seconds, every 2 seconds for half a minute after a command) and reports its state to the Hub.
 
 - With **PJLink** every command opens its own short connection, as the specification asks; with **ESC/VP.net** one connection stays open; **Web Control** uses one HTTP request per query or command.
-- With **ESC/VP.net** every command waits for the `:` of the projector before the next one goes out, for as long as Epson allows: 40 seconds for a power on, 10 for a power off, 5 for an input and 3 for the rest. While a power on is open, the projector is reported as on.
+- With **ESC/VP.net** every command waits for the `:` of the projector before the next one goes out, for as long as Epson allows: 40 seconds for a power on, 10 for a power off, 5 for an input and 3 for the rest. While a power on is open, the projector is reported as on, and a Check answers at once from what the plugin knows ("Found ..., the projector is starting").
 - **Check** only reads. A device the plugin already knows keeps its settings; a new projector that asks for a password is told to save the device with it and press Check again.
 - While the projector warms up it is reported as **on**; while it cools down it is reported as **off**. A projector that cannot be read for three polls in a row is reported as **unknown**.
-- A **PowerOn that arrives during cool-down** is acknowledged at once and sent when cooling ends (waiting at most 2 minutes). If the projector never gets there the request is dropped and the reported state shows it. An **input** that arrives while the projector warms up, or right after a `PowerOn`, is held the same way and set when the projector is on. The plugin polls the projector while a command is held, also when the device's **State source** is not **Plugin**.
+- A **PowerOn that arrives during cool-down** is acknowledged at once and sent when cooling ends (waiting at most 2 minutes). If the projector never gets there the request is dropped and the reported state shows it. An **input** that arrives while the projector warms up, or right after a `PowerOn`, is held the same way and set when the projector is on. The plugin polls the projector while a command is held, also when the device's **State source** is not **Plugin**. A `PowerOff` cancels what is held and a `PowerOn` that has not been sent yet, the last button wins; the log says so. A `PowerOn` for a projector that closed its network at the end of the cool-down, or whose last known state is old, sends the Wake-on-LAN packet when a MAC address is known.
 - After a **magic packet** the `PowerOn` is tried again for up to 30 seconds while the projector's network starts, and gets no answer when the projector still does not respond.
 - `PowerToggle` on a device whose **State source** is not **Plugin** asks the projector first, since the last state known may be old.
 - The input is only reported while the projector is on, and only when it matches an input of the device's input list.
@@ -104,7 +104,7 @@ To see the projector's state in the Hub, open the device's settings and set **St
 | Command | Notes |
 |---------|-------|
 | `PowerOn`, `PowerOff`, `PowerToggle` | Wake-on-LAN is sent first when the projector is not on and a MAC address is known. |
-| `InputHdmi1`, `InputHdmi2`, `InputComputer1`, `InputComputer2`, `InputVideo`, `InputSVideo`, `InputUsb`, `InputLan`, `InputScreenMirroring`, `InputHdbaset` | Only the inputs the projector has work; the others answer with a reason. `InputSVideo` needs ESC/VP.net or Web Control, `InputHdbaset` needs PJLink. An input sent while the projector warms up, or while a `PowerOn` waits for the cool-down, is held and set once the projector is on. |
+| `InputHdmi1`, `InputHdmi2`, `InputComputer1`, `InputComputer2`, `InputVideo`, `InputSVideo`, `InputUsb`, `InputLan`, `InputScreenMirroring`, `InputHdbaset` | Only the inputs the projector has work; the others answer with a reason. `InputSVideo` needs ESC/VP.net or Web Control. An input sent while the projector warms up, or while a `PowerOn` waits for the cool-down, is held and set once the projector is on. |
 | `AvMuteOn`, `AvMuteOff`, `AvMuteToggle` | |
 | `Raw:<command>` | One PJLink command (`%1` or `%2`, four capitals, a space, a short argument) or one ESC/VP21 verb (`LAMP?`, `PWR ON`). Anything else is refused. |
 
@@ -127,7 +127,7 @@ Wake-on-LAN only works when the projector keeps its network alive in standby. Se
 The codes in the plugin come from Epson's own documents:
 
 - PJLink input numbers: the PJLink pages of the [L895E](https://files.support.epson.com/docid/cpd6/cpd65465/EN/Monitoring/Concepts/pjlink.html), the [994F](https://files.support.epson.com/docid/cpd6/cpd65864/EN/Monitoring/Concepts/pjlink.html) and the [W56S+](https://files.support.epson.com/docid/cpd6/cpd65395/EN/Monitoring/Concepts/pjlink.html).
-- ESC/VP21 source codes: the [command list of the 994F](https://files.support.epson.com/docid/cpd6/cpd65864/EN/Monitoring/Reference/esc_vp21_command_list.html) and the [guide for home projectors](https://www.epson.com.au/d/pub/epson/drivers/h_escvp21_e_h.pdf).
+- ESC/VP21 source codes: the [command list of the 994F](https://files.support.epson.com/docid/cpd6/cpd65864/EN/Monitoring/Reference/esc_vp21_command_list.html), the [guide for home projectors](https://www.epson.com.au/d/pub/epson/drivers/h_escvp21_e_h.pdf), and for HDBaseT (`SOURCE 80`, EB-G6750WU only) [page 150 of that projector's manual](https://fitness.manualsonline.com/manuals/mfg/epson/ebg6150.html?p=150).
 - ESC/VP21 times of the commands: the [command guide](https://www.epson.co.nz/d/pub/epson/techtips/escvp21%20command%20guide.pdf), section 4.2.
 - ESC/VP.net header and status codes: the [ESC/VP.net specification](https://support.atlona.com/hc/en-us/article_attachments/360074216753), section 5.
 - PJLink: the class 1 and 2 specification of the JBMIA.
