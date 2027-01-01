@@ -30,7 +30,7 @@ mkdir -p "$OUT/obj" "$OUT/so" "$OUT/pkg/bin"
 $CC -shared -s -Wl,--gc-sections -Wl,--version-script="$OUT/so/exports.map" -Wl,-soname,libbearssl.so.0 \
     -o "$OUT/so/libbearssl.so.0" -Wl,--whole-archive "$OUT/libbearssl.a" -Wl,--no-whole-archive
 
-$CC -Wall -Wextra -Wformat=2 -Os -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
+$CC -Wall -Wextra -Wformat=2 -Os -s -no-pie -Wl,-z,max-page-size=4096 -ffunction-sections -fdata-sections -Wl,--gc-sections \
     -I"$PLUGINS_ROOT/common" -I"$ROOT/src" -I"$BEARSSL_DIR/inc" \
     "$ROOT/src/$BIN.c" -o "$OUT/pkg/bin/$BIN" -L"$OUT/so" -l:libbearssl.so.0
 $STRIP "$OUT/pkg/bin/$BIN"
