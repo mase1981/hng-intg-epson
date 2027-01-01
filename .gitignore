@@ -15,3 +15,4 @@ knowledge-base/
 *.knowledge.md
 *.chat.md
 chat-history/
+.gate-pass
