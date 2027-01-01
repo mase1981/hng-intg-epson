@@ -79,11 +79,11 @@ Control is **fully local** over the projector's network connection. The Hub's de
 
 ## Installation
 
-1. Download the latest `epson-projector-v<version>-plugin-v4-time64.tar.gz` from the [**Releases**](https://github.com/mase1981/hng-intg-epson/releases) page, (the SHA-256 is in the `epson.hash` file of the same release).
-2. In the Hub's web app go to **Settings -> Plugins**, choose **Install another way** and **Upload an archive**, and select the `.tar.gz`. Enter the SHA-256 from the `epson.hash` file in the checksum field: an upload without one is treated as a development install, one with the checksum is verified.
+1. In the Hub's web app open **Settings -> Plugins -> Repositories**, paste `https://raw.githubusercontent.com/mase1981/hng-intg-list/main/repository.json` and add it.
+2. Open the **Marketplace** tab and install **Epson Projector**.
 3. Add a device with the plugin **Epson Projector** (device type `projector`).
 
-Installing from a community repository (**Settings -> Plugins -> Repositories**) is coming soon.
+Without the repository, download `epson-projector-v<version>-plugin-v4-time64.tar.gz` from the [**Releases**](https://github.com/mase1981/hng-intg-epson/releases) page and upload it under **Settings -> Plugins -> Install another way**, with the SHA-256 from the `epson.hash` file of the same release.
 
 ## Configuration
 
